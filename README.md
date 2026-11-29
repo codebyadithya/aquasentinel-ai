@@ -1,97 +1,266 @@
 # AquaSentinel AI
 
-**Coastal Freshwater Monitoring & Intrusion Vulnerability Assessment Platform**
+### Groundwater evidence and sampling intelligence for coastal water resilience
 
-AquaSentinel AI is a coastal freshwater monitoring and geospatial environmental intelligence platform. It combines ESP32 telemetry, sourced hydrogeological and laboratory records, geospatial context, and Copernicus satellite-product discovery to support careful monitoring and environmental analysis. The initial pilot geography is the Netravati–Gurupura estuarine and coastal freshwater region in Karnataka, India.
+AquaSentinel AI is an early-stage deep-tech platform prototype focused on bringing groundwater observations, field and laboratory evidence, IoT telemetry, and Earth-observation data into one traceable workspace.
 
-The platform is a modular monorepo: React/TypeScript/Vite frontend, FastAPI API, PostgreSQL/PostGIS database, and a separately run database-backed processing worker. It does not currently contain a verified operational boundary or regional groundwater dataset. Scientific assessment and pilot readiness are distinct from software implementation; see [scientific readiness](docs/scientific/scientific-readiness.md).
+The initial product direction is to help environmental consultancies and groundwater-monitoring organisations organise fragmented evidence, understand data coverage, and plan better field investigations in coastal regions.
 
-## Capabilities
+> **Project status:** Working prototype. The web application, API, PostGIS database, processing worker, Copernicus catalogue discovery, and classified demo telemetry workflow have been exercised locally. Scientific assessment, regional data readiness, and field validation remain incomplete. This repository does not claim a validated seawater-intrusion prediction system.
 
-- Human accounts, HTTP-only sessions, role-based API authorization, device provisioning, authenticated telemetry and live monitoring.
-- Station and sourced study-area management with coordinate verification and MapLibre mapping.
-- Copernicus Data Space STAC collection/product discovery and provenance-aware search history.
-- Explicit product download/processing jobs, worker leases, private raster storage, environmental layers and authenticated raster APIs, where dependencies and inputs are available.
-- Hydrogeological sites, field samples, laboratory results, groundwater levels, calibration review, readiness reports, GALDIT profile governance, and versioned coverage-gap sampling plans.
-- Optional, server-side evidence narrative adapter, disabled by default.
+---
 
-No fake observations or regional raster assets are seeded. A catalogue item is not a processed image. Spectral indices, backscatter, elevation, rainfall and uncalibrated TDS-probe response are not groundwater salinity measurements. GALDIT is not an intrusion probability; incomplete factors do not produce a score.
+## Why AquaSentinel AI?
 
-## Architecture
+Groundwater monitoring can involve data from separate sources: monitoring devices, field visits, laboratory reports, groundwater-level records, geospatial datasets, and satellite catalogues. When these records are disconnected, it becomes harder to understand where evidence came from, whether it has been reviewed, what is missing, and where further sampling may be useful.
 
-```text
-ESP32 ──authenticated readings──> FastAPI ──> PostgreSQL/PostGIS
-                                      │                │
-React app <── REST/WebSocket ────────┘                └──> durable processing jobs
-                                                           │
-Copernicus STAC ──metadata/search──> API                  worker
-                                                           │
-                                                   private raster storage
-                                                           │
-React/MapLibre <── authenticated tile/metadata APIs ──────┘
+AquaSentinel is being developed around an **evidence-first workflow**:
+
+1. Bring sourced environmental and monitoring records into a shared workspace.
+2. Preserve source, time, units, quality, calibration, and review context.
+3. Explore spatial and temporal context using geospatial tools and Earth-observation metadata.
+4. Make monitoring gaps and missing evidence visible.
+5. Support transparent assessment readiness and field-sampling workflows.
+
+The platform is intended to support scientific and operational decisions. It does not replace field measurements, laboratory analysis, hydrogeological expertise, or regulatory review.
+
+## Product capabilities
+
+The table separates capabilities present in the prototype from outputs that have not yet been scientifically or operationally validated.
+
+| Area | Prototype capability | Current boundary |
+|---|---|---|
+| **Copernicus catalogue** | Discovers Sentinel-1 and Sentinel-2 collection metadata and searches the Copernicus Data Space STAC catalogue. Stores search history and product metadata, including acquisition time and provider footprints. | Catalogue discovery is not image processing. A footprint shows acquisition extent; it does not show a groundwater condition. |
+| **IoT device management** | Provisions devices with individual credentials, tracks device contact, and accepts authenticated telemetry. | A software-generated `demo_sample` is not a physical sensor reading. Physical hardware deployment still requires device installation and field testing. |
+| **Telemetry ingestion** | Validates incoming readings, preserves source classification, and supports duplicate-safe ingestion and browser telemetry events. | Probe voltage is not calibrated electrical conductivity (EC) or total dissolved solids (TDS). No EC/TDS value is inferred from voltage. |
+| **Field and laboratory evidence** | Provides workflows and APIs for field sites, samples, laboratory results, groundwater-level observations, imports, and review records. | Entered coordinates remain unverified until their source and verification method are recorded. The repository contains no verified regional groundwater dataset. |
+| **Environmental datasets and raster services** | Includes dataset-source, import, processing-job, raster-catalogue, and tile API workflows. The worker image includes raster-processing dependencies. | A running worker is not evidence that a real regional raster has been processed. No regional raster output is seeded in this repository. Some processing paths require additional external software or source data. |
+| **Assessment readiness** | Tracks evidence availability, method profiles, readiness, and assessment records. | Assessment execution is not currently a validated operational model. Runs with missing factors remain not assessable or dependency-blocked; GALDIT is not presented as an intrusion probability. |
+| **Sampling plans** | Supports versioned sampling plans and provisional candidate-generation workflows. | Candidates are proposals, not verified sampling sites. Current candidate generation does not have a verified hydrography or land-mask layer and requires field review. |
+| **AI-assisted narrative** | Contains an optional evidence-grounded narrative integration point. | AI provider is disabled by default. Without provider credentials, the application uses deterministic readiness-based narrative output; live model-generated scientific findings have not been verified. |
+
+## Demonstrated prototype workflows
+
+The following workflows were exercised in the local development environment on **29 November 2026**:
+
+- **Live satellite catalogue discovery:** the Copernicus Data Space catalogue was reachable, and a Sentinel-2 Level-2A search returned 16 catalogue products with 16 valid provider footprints for the selected viewport and acquisition interval.
+- **Product metadata inspection:** a selected product exposed acquisition metadata, cloud-cover metadata, spatial footprint, and available asset descriptions. The product archive was not downloaded or processed as part of this demonstration.
+- **Telemetry API ingestion:** one software-only device was provisioned and one synthetic reading was accepted with `source: demo_sample` and `calibration_status: uncalibrated_voltage_only`.
+- **Local application startup:** the Docker Compose database, API, web, and worker services started; the API health endpoint and local web application responded successfully.
+
+These are prototype demonstrations, not evidence of a live field deployment, a connected physical ESP32, processed satellite imagery, or validated groundwater conclusions.
+
+## System architecture
+
+```mermaid
+flowchart LR
+    WEB[React + TypeScript web app]
+    DEVICE[ESP32 device or test client]
+    API[FastAPI application\nREST + WebSocket]
+    DB[(PostgreSQL + PostGIS)]
+    CDSE[Copernicus Data Space\nSTAC catalogue]
+    WORKER[Background raster worker]
+    STORE[(Raster and dataset storage)]
+
+    WEB <--> API
+    DEVICE -->|Authenticated telemetry| API
+    API <--> DB
+    API <-->|Catalogue discovery| CDSE
+    API -->|Processing jobs| DB
+    DB -->|Queued jobs| WORKER
+    WORKER <--> STORE
+    WORKER -->|Job and asset metadata| DB
+    API -->|Metadata, tiles and records| WEB
 ```
 
-See [system architecture](docs/architecture/system-architecture.md) and [data flows](docs/architecture/data-flow.md). Database migrations are explicit. No service runs `create_all()` or auto-applies migrations at startup.
+### Technology stack
 
-## Local setup (Windows PowerShell)
+| Layer | Technologies |
+|---|---|
+| Web application | React, TypeScript, Vite |
+| Mapping and geospatial UI | MapLibre-based map interface and GeoJSON workflows |
+| API | Python, FastAPI, Pydantic |
+| Persistence and migrations | PostgreSQL, PostGIS, SQLAlchemy, Alembic |
+| Geospatial processing | Rasterio, GDAL, Shapely, PyProj, NumPy and GeoAlchemy2 |
+| Background processing | Separate Python worker and Docker Compose services |
+| Device integration | ESP32 firmware and authenticated HTTP telemetry API |
+| Earth-observation discovery | Copernicus Data Space STAC API |
+| Local development | Docker Compose, Node.js and Python |
 
-Prerequisites: Python 3.12 or 3.13, Node.js 22.12+ with npm 10.9+, and Docker Desktop with Compose. Do not use the example passwords as local credentials.
+## Repository structure
 
-1. From the repository root, copy `.env.example` to `.env`. Configure local and Compose database URLs and unique passwords. Keep `.env` private.
-2. Start PostGIS and explicitly apply migrations before starting the full stack:
+```text
+.
+├── apps/
+│   ├── api/          # FastAPI application, migrations and API tests
+│   ├── web/          # React and TypeScript frontend
+│   └── worker/       # Background processing worker
+├── firmware/
+│   └── esp32/        # ESP32 firmware project
+├── docs/
+│   ├── api/          # API contracts and endpoint guidance
+│   ├── architecture/ # Architecture, data flow and methodology notes
+│   ├── deployment/   # Local deployment guidance
+│   ├── development/  # Developer setup guidance
+│   ├── ai/           # Evidence-grounded narrative design
+│   └── scientific/   # Scientific readiness and limitations
+├── scripts/          # Development and preflight utilities
+├── compose.yaml      # Local service orchestration
+├── package.json      # Workspace scripts
+└── .env.example      # Example local configuration (no live credentials)
+```
+
+## Run locally with Docker Compose
+
+The documented local workflow below targets Windows PowerShell. Docker Desktop with its Linux container engine must be running.
+
+### 1. Clone the repository
+
+```powershell
+git clone https://github.com/codebyadithya/aquasentinel-ai.git
+Set-Location aquasentinel-ai
+```
+
+### 2. Create a local environment file
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Edit `.env` and set unique local values for the database password and application tokens. Configure both database URLs to use the same database credentials:
+
+- `DATABASE_URL` uses `127.0.0.1` for host-run development tools.
+- `DATABASE_URL_CONTAINER` uses `db` as the hostname for containers in the Compose network.
+- `POSTGRES_PASSWORD` must match the password in both URLs.
+- Keep `.env` private. Never commit it or paste its contents into an issue, chat, or screenshot.
+
+The example configuration defaults the optional AI provider to `none`. Copernicus public catalogue metadata discovery does not require a Copernicus account; protected product downloads may require separate Copernicus Data Space credentials.
+
+### 3. Start PostGIS
 
 ```powershell
 docker compose up -d db
+```
+
+Wait until the database container reports healthy:
+
+```powershell
+docker compose ps db
+```
+
+### 4. Apply database migrations
+
+```powershell
 docker compose run --build --rm --no-deps api python -m alembic -c apps/api/alembic.ini upgrade head
+```
+
+Migrations are explicit; the application does not automatically create tables or apply migrations at startup.
+
+### 5. Build and start the full stack
+
+```powershell
 docker compose up -d --build
+docker compose ps
+```
+
+### 6. Create the first administrator
+
+```powershell
 docker compose exec api python -m app.cli.create_admin
 ```
 
-The administrator is created interactively; there is no default account. Open <http://127.0.0.1:5173>. API liveness: <http://127.0.0.1:8000/health>; database/PostGIS readiness: <http://127.0.0.1:8000/ready>; API docs: <http://127.0.0.1:8000/docs>. Admin integration status: `/api/v1/system/status`.
+The administrator is created interactively. There is no default username or password.
 
-For host-run development, exact PowerShell commands and optional worker setup are in [local deployment](docs/deployment/local-deployment.md) and [Windows setup](docs/development/windows-setup.md). To let an ESP32 reach FastAPI over a trusted private hotspot, explicitly set `API_BIND_ADDRESS=0.0.0.0` and use the laptop's current IPv4 address from `ipconfig`. Do not disable the firewall or expose the service publicly.
+### 7. Open the application
 
-## Optional configuration
+| Service | Local URL |
+|---|---|
+| Web application | http://127.0.0.1:5173 |
+| API liveness | http://127.0.0.1:8000/health |
+| API readiness | http://127.0.0.1:8000/ready |
+| Interactive API documentation | http://127.0.0.1:8000/docs |
 
-- **CDSE catalogue:** public metadata discovery does not need account credentials. Product downloads may require `CDSE_USERNAME` and `CDSE_PASSWORD` in server-only `.env`.
-- **Raster processing:** Rasterio/compatible GDAL support is an optional worker extra; Sentinel-1 requires separately installed ESA SNAP GPT configured with `SNAP_GPT_PATH`.
-- **AI narrative:** set `AI_PROVIDER=openai` and a server-side `OPENAI_API_KEY` only if needed. The default is `none`; core functions remain available without AI.
-- **Field science:** sourced/verified AOI, shoreline, aquifer, well, chemistry, groundwater-level and calibration inputs are not included.
+For additional Windows and host-run development instructions, see `docs/development/windows-setup.md` and `docs/deployment/local-deployment.md`.
 
-The read-only diagnostic command is `\.venv\Scripts\python.exe scripts/preflight.py`. It reports required tooling, DB/PostGIS, migration state when reachable, optional processing services and data-readiness limitations. It never changes the database or creates secrets.
+## Configuration and security notes
 
-## Verification
+- `.env` is local-only and must never be committed. `.env.example` contains placeholders and safe development defaults, not production credentials.
+- ESP32 device credentials are individual to each provisioned device. A device token is returned at provisioning and should be stored securely; do not share it in screenshots or logs.
+- The firmware `secrets.h` file is local-only. Use the provided example header where applicable; do not commit a populated secrets file.
+- Use HTTPS, secure cookie settings, managed secrets, database backups, monitoring, and a reviewed deployment configuration before exposing the service beyond a trusted local development environment.
+- The Compose setup is intended for local development and demonstration, not as a production deployment recipe.
 
-Run the non-destructive release suite with:
+## Scientific and data-integrity principles
 
-```powershell
-\.venv\Scripts\python.exe scripts/verify_release.py
-```
+AquaSentinel is designed to preserve the difference between a data record and a scientific conclusion.
 
-It runs Python compilation, API and worker tests, package consistency, Alembic head check, frontend tests, typecheck, ESLint, build and formatting. Ruff and audit tools are run when available; network-backed npm audit is opt-in. A migration-head check is not evidence of a successful live migration. PostGIS integration tests require an explicitly configured disposable database.
+- **Provenance matters:** retain source, timestamp, units, location, quality, calibration, and review information wherever the workflow supports it.
+- **Synthetic data stays labelled:** `demo_sample` and `simulated` records must not be described as field or laboratory observations.
+- **Voltage is not salinity:** an uncalibrated TDS-probe voltage is not calibrated EC or TDS and is not proof of seawater intrusion.
+- **Satellite imagery is contextual evidence:** Sentinel catalogue metadata, spectral products, and surface indicators do not directly measure groundwater salinity.
+- **A catalogue footprint is not a processed raster:** discovery, download, processing, and interpretation are separate stages.
+- **Missing inputs stay missing:** incomplete evidence must not be converted into an intrusion probability or a definitive assessment score.
+- **Sampling candidates require review:** a generated candidate is a proposed investigation location, not an existing or verified monitoring site.
 
-## Data and scientific integrity
+## Validation status
 
-- The existing TDS board is uncalibrated; report `TDS probe response (mV)`. Do not relabel as EC, TDS ppm, or salinity.
-- Satellite products observe surface conditions; they do not directly measure groundwater salinity.
-- DEM is a surface model. CHIRPS is gridded rainfall context. NDWI/MNDWI are spectral water indicators; NDVI is vegetation context; calibrated SAR describes backscatter.
-- There is no verified operational study-area boundary, no local approved GALDIT rating profile, and no independent regional field validation.
-- Candidate points are survey proposals, not verified accessible wells or contamination sites.
+The following checks passed in the local development environment during the prototype verification cycle on 29 November 2026:
 
-Read [scientific readiness](docs/scientific/scientific-readiness.md), [field-validation roadmap](docs/scientific/field-validation-roadmap.md), and [data readiness methodology](docs/assessment/data-readiness-and-validation.md).
+| Check | Result |
+|---|---:|
+| Frontend automated tests | 40 passed across 13 test files |
+| Frontend TypeScript type check | Passed |
+| Frontend lint | Passed |
+| Frontend formatting check | Passed |
+| Frontend production build | Passed (with a non-blocking large-chunk warning) |
+| API tests | 91 passed, 1 skipped |
+| Worker tests | 9 passed |
+| Python dependency consistency (`pip check`) | No broken requirements reported |
+| Docker Compose smoke check | Database and API healthy; web returned HTTP 200; worker started |
 
-## Deployment and backup
+These checks validate software behavior exercised by the test suite and local smoke tests. They do not establish scientific model accuracy, field reliability, regional data completeness, or production readiness.
 
-`compose.yaml` provides local PostgreSQL/PostGIS, API, worker and web services with persistent database and private raster volumes. `compose.production.yaml` removes host port publishing and expects a pre-created network shared with a TLS reverse proxy. It is a deployment starting point, not production certification. See [production guidance](docs/deployment/production-deployment.md), [environment settings](docs/deployment/environment-configuration.md), and [backup/restore](docs/deployment/database-backup-and-restore.md).
+## Roadmap
 
-## Source layout
+1. **Field validation:** connect and test physical ESP32 monitoring devices, establish calibration procedures, and collect reviewed field and laboratory observations.
+2. **Regional evidence foundation:** configure a source-verified coastal study-area boundary and integrate documented regional groundwater datasets with clear licensing and provenance.
+3. **Environmental processing:** validate end-to-end ingestion and processing of selected satellite and environmental datasets, with reproducible outputs and quality checks.
+4. **Decision-support validation:** implement and independently validate assessment execution using complete, locally appropriate hydrogeological and water-quality evidence.
+5. **Sampling intelligence:** improve candidate generation with verified hydrography, access, land constraints, field review, and feedback from domain experts.
+6. **AI evaluation:** activate an optional model provider only after evidence snapshots, evaluation criteria, source validation, and safe failure handling are in place.
+7. **Pilot deployment:** work with environmental consultancies and groundwater-monitoring organisations to evaluate operational fit in coastal Karnataka.
 
-- `apps/api/` — FastAPI routes, domain services, SQLAlchemy models and reviewed Alembic migrations.
-- `apps/web/` — React app, reusable UI, authenticated workflows and maps.
-- `apps/worker/` — processing, data ingestion, raster algorithms and job runner.
-- `firmware/` — repository copy of ESP32 firmware and safe example settings.
-- `assets/` — approved branding sources and guidance.
-- `docs/` — architecture, API, data, science and operational procedures.
-- `scripts/` — read-only preflight, release verification, backup/restore, and source packaging.
+## Intended users and product direction
 
-No browser screenshots are included because Task 10 did not perform authenticated visual browser review. Current release gates are listed in [MVP release checklist](docs/deployment/mvp-release-checklist.md).
+**Initial target users**
+
+- Environmental and hydrogeological consultancies.
+- Groundwater-monitoring organisations and research teams.
+- Industrial water and environmental-management teams.
+
+**Business direction:** B2B SaaS, with a potential combination of monitoring-workspace subscriptions and implementation or data-service support. This is a product direction under development, not a statement of existing customers, revenue, or commercial traction.
+
+**Initial geography:** Coastal Karnataka, India. A Netravati–Gurupura focus is a proposed pilot direction; a verified operational study-area boundary and complete regional evidence base are not yet configured in this prototype.
+
+## Documentation
+
+- `docs/architecture/system-architecture.md` — system architecture
+- `docs/architecture/data-flow.md` — evidence and processing data flow
+- `docs/architecture/assessment-methodology.md` — assessment inputs and scientific requirements
+- `docs/scientific/scientific-readiness.md` — scientific readiness and current limitations
+- `docs/api/iot-api.md` — device provisioning and telemetry contracts
+- `docs/api/satellite-catalogue-api.md` — Copernicus catalogue API
+- `docs/api/environmental-intelligence-api.md` — field, assessment, and sampling APIs
+- `docs/ai/evidence-grounded-analysis.md` — optional evidence-grounded narrative design
+
+## Demo
+
+A short product demonstration video should be linked here once a stable, shareable video URL is available.
+
+## License
+
+Check the repository root for a `LICENSE` file before reusing any part of this project. If no license file is present, the project is not being offered under an open-source license; do not assume permission to reuse, redistribute, modify, or commercially deploy the code. The project owner should choose and add a license before accepting external contributions or granting reuse rights. Third-party dependencies remain subject to their own licenses.
+
+---
+
+**AquaSentinel AI — From environmental evidence to better water decisions.**
