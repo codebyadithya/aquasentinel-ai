@@ -1,0 +1,1 @@
+"""AquaSentinel asynchronous processing worker."""

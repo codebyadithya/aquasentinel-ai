@@ -1,0 +1,1 @@
+"""Future asynchronous processing worker."""

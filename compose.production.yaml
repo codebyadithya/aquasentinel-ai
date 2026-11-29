@@ -1,0 +1,15 @@
+services:
+  db:
+    ports: []
+  api:
+    ports: []
+    environment:
+      APP_ENV: production
+      SESSION_COOKIE_SECURE: "true"
+  web:
+    ports: []
+
+networks:
+  edge:
+    name: ${AQUASENTINEL_PRODUCTION_NETWORK:-aquasentinel-proxy}
+    external: true

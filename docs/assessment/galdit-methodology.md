@@ -1,0 +1,7 @@
+# GALDIT methodology and eligibility
+
+GALDIT is an index-based coastal-aquifer susceptibility screening method with factors G (groundwater occurrence), A (hydraulic conductivity), L (groundwater level relative to sea), D (distance from shoreline), I (existing intrusion-impact evidence) and T (aquifer thickness). Reference weights are 1, 3, 4, 4, 1 and 2 respectively; the weighted index denominator is 15 for this reference vector.
+
+The code includes a deterministic six-factor formula helper and fails closed when any rating is absent. It accepts explicit ratings from a caller, but the platform has no locally approved rating classes, source-sourced shoreline dataset, six-factor data package, or execution worker. No regional index has been calculated. An admin may create a versioned profile with all factor classes, scope, source and rationale, then approve it. This administrative action does not constitute independent scientific validation.
+
+Original reference: Chachadi & Lobo-Ferreira (2001), _Sea water intrusion vulnerability mapping of aquifers using GALDIT method_, [LNEC record](https://repositorio.lnec.pt/jspui/handle/123456789/5798). Later indicator description: [IAHS publication record](https://iahs.info/Publications-News/?dmsSearch_pubno=310). The weights/rating classes from published studies are not automatically transferable to Netravati–Gurupura. A screening index is not a probability, salinity measurement, contamination finding or proven intrusion boundary.

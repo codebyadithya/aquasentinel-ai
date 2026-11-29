@@ -1,0 +1,73 @@
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+**/secrets.h
+**/*secret*
+!**/secrets.example.h
+**/*credential*
+*.pem
+*.key
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.release-test-tmp/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+
+# JavaScript
+node_modules/
+**/node_modules/
+apps/web/dist/
+coverage/
+.eslintcache
+
+# Databases and local runtime state
+*.db
+*.sqlite
+*.sqlite3
+var/
+backups/
+*.part
+*.log
+*.pid
+*.dump
+*.tar.gz
+
+# Remote sensing and generated data
+data/raw/**
+data/processed/**
+data/temporary/**
+!data/raw/README.md
+!data/processed/README.md
+!data/temporary/README.md
+*.tif
+*.tiff
+*.vrt
+*.jp2
+*.SAFE/
+*.zip
+
+# Editors and operating systems
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Local release archive checksum (archive is not committed)
+aquasentinel-ai-mvp-release.zip.sha256

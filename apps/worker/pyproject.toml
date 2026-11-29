@@ -1,0 +1,33 @@
+[project]
+name = "aquasentinel-worker"
+version = "0.1.0"
+description = "Future asynchronous satellite and geospatial processing jobs."
+requires-python = ">=3.12,<3.14"
+dependencies = [
+  "aquasentinel-api==0.1.0",
+  "numpy==2.5.5",
+  "pyproj==3.7.2",
+]
+
+[project.optional-dependencies]
+raster = [
+  "rasterio==1.4.4",
+]
+dev = ["pytest==8.4.2", "ruff==0.17.6"]
+
+[project.scripts]
+aquasentinel-raster-worker = "worker.runner:run_worker"
+
+[build-system]
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["worker"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]

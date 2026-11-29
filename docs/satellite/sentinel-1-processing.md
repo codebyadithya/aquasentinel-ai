@@ -1,0 +1,5 @@
+# Sentinel-1 GRD processing
+
+Sentinel-1 GRD processing uses ESA SNAP GPT when configured by `SNAP_GPT_PATH` or found on PATH. `SNAP_DEM_NAME` selects the Terrain-Correction DEM (default `Copernicus 90m Global DEM`); verify the exact DEM option and availability in the installed SNAP version. The generated graph applies orbit-file correction, thermal-noise removal, GRD border-noise removal, Sigma0 calibration in linear power, optional Lee speckle filtering (default off), and Range-Doppler Terrain Correction. The output is GeoTIFF; selected VV/VH bands are masked to the saved AOI, invalid/nonpositive linear values are omitted, then valid Sigma0 is converted as `10 * log10(linear)` to dB and published as COG.
+
+The worker blocks jobs when SNAP GPT or Rasterio/GDAL is absent; it never publishes raw GRD DN as calibrated backscatter. Graph parameters and processing configuration are retained. SNAP availability and graph execution have not been verified on this machine. Terrain-correction DEM availability/license behavior must be verified with the installed SNAP version before operational processing. Sigma0 is not a salinity measurement or intrusion detection.

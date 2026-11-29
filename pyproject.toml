@@ -1,0 +1,12 @@
+[tool.aquasentinel]
+python-requires = ">=3.12,<3.14"
+api-package = "apps/api/pyproject.toml"
+worker-package = "apps/worker/pyproject.toml"
+python-install-lock = "apps/api/requirements.lock"
+frontend-package = "apps/web/package.json"
+frontend-lock = "package-lock.json"
+
+[tool.aquasentinel.optional-groups]
+api-raster = "apps/api optional dependency: raster"
+worker-raster = "apps/worker optional dependency: raster"
+python-development = "apps/api optional dependency: dev"

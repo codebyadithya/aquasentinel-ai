@@ -1,0 +1,24 @@
+{
+  "name": "aquasentinel-ai",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace @aquasentinel/web",
+    "build": "npm run build --workspace @aquasentinel/web",
+    "test": "npm run test --workspace @aquasentinel/web",
+    "typecheck": "npm run typecheck --workspace @aquasentinel/web",
+    "lint": "npm run lint --workspace @aquasentinel/web",
+    "format:check": "prettier --check AGENTS.md README.md CHANGELOG.md compose.yaml compose.production.yaml package.json package-lock.json apps/web docs scripts firmware assets packages data"
+  },
+  "devDependencies": {
+    "jsdom": "^26.1.0",
+    "prettier": "3.6.2"
+  },
+  "engines": {
+    "node": ">=22.12.0",
+    "npm": ">=10.9.0"
+  }
+}
